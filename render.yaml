@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: campus-insight-api
+    runtime: docker
+    dockerfilePath: backend/Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_ENV
+        value: production
+      - key: COOKIE_SECURE
+        value: true
+      - key: FRONTEND_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: AI_ENABLED
+        value: false
+      - key: OPENAI_API_KEY
+        sync: false
+  - type: worker
+    name: campus-insight-ai-worker
+    runtime: docker
+    dockerfilePath: backend/Dockerfile
+    dockerCommand: python -m app.ai.worker
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: AI_ENABLED
+        value: false
+      - key: OPENAI_API_KEY
+        sync: false
