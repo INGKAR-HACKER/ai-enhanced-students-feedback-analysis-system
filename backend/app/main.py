@@ -5,7 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from app.core.config import get_settings
 from app.database.session import engine
-from app.api import auth
+from app.api import auth, academic, feedback, admin, surveys
 
 settings = get_settings()
 app = FastAPI(title="AI Enhanced Students Feedback Analysis System", version="1.0.0", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url="/api/redoc")
@@ -46,3 +46,5 @@ def health():
 
 
 app.include_router(auth.router, prefix="/api")
+for router in (academic.router, feedback.router, admin.router, surveys.router):
+    app.include_router(router, prefix="/api")
