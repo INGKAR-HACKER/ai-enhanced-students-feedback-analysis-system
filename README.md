@@ -4,7 +4,7 @@
 
 ## Current verified status
 
-Local demonstration implemented. 18 backend tests and 3 frontend tests passed. TypeScript and production Vite build passed. All three roles, database analytics and CSV/PDF export were verified with the running API. Seed: 100 students, 20 teachers, 30 courses, 5 departments, 3 semesters, 600 comments. Seed comments are synthetic; no AI outputs are fabricated.
+Local demonstration implemented. 18 backend tests, 3 frontend tests and 3 Playwright role-navigation tests passed. TypeScript and production Vite build passed. All three roles, database analytics and CSV/PDF export were verified with the running API. Seed: 100 students, 20 teachers, 30 courses, 5 departments, 3 semesters, 600 comments. Seed comments are synthetic; no AI outputs are fabricated.
 
 Cloud deployment and GitHub upload are pending authenticated account access. The environment AI key was rejected by a live provider request; AI stays explicitly unconfigured. SMTP is unconfigured. This release candidate is not production acceptance.
 
@@ -37,3 +37,7 @@ The AI worker runs separately with `python -m app.ai.worker`. An explicit DEMO_P
 - [Sprint 1](docs/sprints/sprint-01.md), [Sprint 2](docs/sprints/sprint-02.md), [Sprint 3](docs/sprints/sprint-03.md), [Sprint 4](docs/sprints/sprint-04.md), [Sprint 5](docs/sprints/sprint-05.md), [Sprint 6](docs/sprints/sprint-06.md)
 
 The six actual sprint branches and local commits record development without invented dates. GitHub remote operations have not been performed. Hosting templates require real environment values and Netlify's backend proxy hostname before deployment.
+
+[Executed test evidence](docs/testing/RESULTS.md) · [Final delivery status](docs/FINAL-STATUS.md)
+
+Actual screenshots: [Student](docs/screenshots/student-dashboard.png), [Teacher](docs/screenshots/teacher-dashboard.png), [Administrator](docs/screenshots/admin-dashboard.png).

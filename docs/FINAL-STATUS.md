@@ -12,7 +12,7 @@ This is a working **local release candidate**, not a verified production deploym
 | AI | Real integration and durable queue implemented; live request rejected the environment credential; local AI disabled |
 | Password-reset email | Implemented SMTP adapter; SMTP service unconfigured |
 | Demonstration accounts | student@example.edu, teacher@example.edu, admin@example.edu; generated password delivered separately, never committed |
-| Automated tests | 18 backend and 3 frontend tests passed; browser traversal status recorded separately |
+| Automated tests | 18 backend and 3 frontend tests passed; 3 Playwright role-navigation tests passed in 10.8 s |
 | Synthetic seed | 100 students, 20 teachers, 30 courses, 5 departments, 3 semesters, 90 offerings, 1,500 enrollments, 600 feedback |
 | Source history | main, six actual sprint branches and release candidate tag; no fabricated dates or remote PR claims |
 | Documentation | Requirements, backlog, architecture/ER/use cases/sequence, API, security/AI/database, user manual, deployment and six sprint records |
