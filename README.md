@@ -1,0 +1,39 @@
+# AI Enhanced Students Feedback Analysis System
+
+**Campus Insight** is a React/TypeScript/Vite/Tailwind application with a FastAPI/SQLAlchemy backend and real PostgreSQL persistence. Students enroll and submit anonymous five-category evaluations; assigned teachers review feedback; administrators manage academic records, moderation, surveys and institution analytics. CSV and PDF exports share server authorization. A real, validated OpenAI analysis adapter uses a durable PostgreSQL worker.
+
+## Current verified status
+
+Local demonstration implemented. 18 backend tests and 3 frontend tests passed. TypeScript and production Vite build passed. All three roles, database analytics and CSV/PDF export were verified with the running API. Seed: 100 students, 20 teachers, 30 courses, 5 departments, 3 semesters, 600 comments. Seed comments are synthetic; no AI outputs are fabricated.
+
+Cloud deployment and GitHub upload are pending authenticated account access. The environment AI key was rejected by a live provider request; AI stays explicitly unconfigured. SMTP is unconfigured. This release candidate is not production acceptance.
+
+## Run and deploy
+
+See [deployment runbook](docs/deployment/RUNBOOK.md). Standard local commands:
+
+```sh
+python -m venv .venv
+.venv/bin/pip install -r backend/requirements-dev.txt
+cp .env.example .env
+# Configure DATABASE_URL for a real PostgreSQL database.
+cd backend
+../.venv/bin/python -m alembic upgrade head
+../.venv/bin/python -m app.database.bootstrap
+../.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+# In another terminal, from frontend:
+npm ci
+npm run dev
+```
+
+The AI worker runs separately with `python -m app.ai.worker`. An explicit DEMO_PASSWORD is required for `python -m app.database.seed`; do not seed production. Local demonstration passwords are delivered separately and are not committed. Automated backend tests require an isolated TEST_DATABASE_URL whose database name contains `test`. Run `python -m pytest` from backend and `npm test` from frontend.
+
+## Documentation
+
+- [Requirements](docs/requirements/SRS.md), [backlog](docs/requirements/BACKLOG.md)
+- [Architecture/use cases/sequence](docs/diagrams/architecture.md), [ER model](docs/diagrams/ER.md)
+- [API reference](docs/api/README.md), [security/database/AI](docs/SECURITY-AI-DATABASE.md)
+- [User manual and defense walkthrough](docs/manual/USER-MANUAL.md)
+- [Sprint 1](docs/sprints/sprint-01.md), [Sprint 2](docs/sprints/sprint-02.md), [Sprint 3](docs/sprints/sprint-03.md), [Sprint 4](docs/sprints/sprint-04.md), [Sprint 5](docs/sprints/sprint-05.md), [Sprint 6](docs/sprints/sprint-06.md)
+
+The six actual sprint branches and local commits record development without invented dates. GitHub remote operations have not been performed. Hosting templates require real environment values and Netlify's backend proxy hostname before deployment.
