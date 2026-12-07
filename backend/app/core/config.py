@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     openai_model: str = "gpt-4.1-mini"
     ai_enabled: bool = False
+    demo_password: str = ""
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_user: str = ""
