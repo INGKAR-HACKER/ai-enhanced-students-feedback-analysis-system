@@ -1,6 +1,6 @@
 # Deployment runbook
 
-1. Connect and verify GitHub (`gh auth status`, `gh api user`). Confirm the target name is not an unrelated existing repository. Create a new private repository named `ai-enhanced-students-feedback-analysis-system`, add its verified origin, and push main, the six sprint branches and release tags. Create sprint PRs/issues/milestones as desired; local merges are already present.
+1. Use the existing private repository [INGKAR-HACKER/ai-enhanced-students-feedback-analysis-system](https://github.com/INGKAR-HACKER/ai-enhanced-students-feedback-analysis-system). Check the active GitHub account with `gh auth status`, clone with `gh repo clone INGKAR-HACKER/ai-enhanced-students-feedback-analysis-system` and verify the selected revision on `main`. The original sprint branches, tags and merged pull requests are already available.
 2. Create a Neon or Supabase PostgreSQL database in your own account. Obtain the SQLAlchemy-compatible URL from the provider. Use `postgresql+psycopg://...` and require TLS (`sslmode=require`). Put it only in backend/worker environment settings. Prefer a direct connection for migrations. Configure managed backups and exercise restore.
 3. Deploy the repository using render.yaml or build backend/Dockerfile with repository root as context. Set DATABASE_URL, FRONTEND_URL, ALLOWED_ORIGINS, APP_ENV=production and COOKIE_SECURE=true. The web command applies Alembic and initializes fixed roles/categories. Create the first administrator using `python -m app.database.bootstrap --admin-email you@university.edu`. Do not seed production.
 4. Configure the Render worker with the same database and OPENAI_MODEL, a valid OPENAI_API_KEY and AI_ENABLED=true. Set AI_ENABLED=true on the API too. Start `python -m app.ai.worker`. Queue a bounded batch in the administrator AI monitoring page, verify real stored results and check provider usage limits. Current environment credentials failed live verification.
@@ -14,4 +14,4 @@ Copy .env.example to .env, install backend requirements in a virtual environment
 
 ## External status
 
-No live cloud frontend/backend or GitHub URL exists yet. Configuration files are deployment inputs, not proof of successful deployment. No hosting fees or subscriptions were authorized by this delivery.
+The GitHub repository and automated checks are available. Cloud frontend and backend URLs are still pending deployment. Track the outstanding work in the [deployment issue](https://github.com/INGKAR-HACKER/ai-enhanced-students-feedback-analysis-system/issues/14).

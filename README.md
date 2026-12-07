@@ -6,7 +6,7 @@
 
 Local demonstration implemented. 18 backend tests, 3 frontend tests and 3 Playwright role-navigation tests passed. TypeScript and production Vite build passed. All three roles, database analytics and CSV/PDF export were verified with the running API. Seed: 100 students, 20 teachers, 30 courses, 5 departments, 3 semesters, 600 comments. Seed comments are synthetic; no AI outputs are fabricated.
 
-Cloud deployment and GitHub upload are pending authenticated account access. The environment AI key was rejected by a live provider request; AI stays explicitly unconfigured. SMTP is unconfigured. This release candidate is not production acceptance.
+The [GitHub repository](https://github.com/INGKAR-HACKER/ai-enhanced-students-feedback-analysis-system) contains the complete development history. Both frontend and backend passed [GitHub Actions for the release candidate](https://github.com/INGKAR-HACKER/ai-enhanced-students-feedback-analysis-system/actions/runs/47828037165). Cloud deployment, successful live AI inference and SMTP delivery remain [open tasks](https://github.com/INGKAR-HACKER/ai-enhanced-students-feedback-analysis-system/issues). The AI provider rejected the available credential, so the local application keeps AI disabled.
 
 ## Run and deploy
 
@@ -36,7 +36,7 @@ The AI worker runs separately with `python -m app.ai.worker`. An explicit DEMO_P
 - [User manual and defense walkthrough](docs/manual/USER-MANUAL.md)
 - [Sprint 1](docs/sprints/sprint-01.md), [Sprint 2](docs/sprints/sprint-02.md), [Sprint 3](docs/sprints/sprint-03.md), [Sprint 4](docs/sprints/sprint-04.md), [Sprint 5](docs/sprints/sprint-05.md), [Sprint 6](docs/sprints/sprint-06.md)
 
-The six actual sprint branches and local commits record development without invented dates. GitHub remote operations have not been performed. Hosting templates require real environment values and Netlify's backend proxy hostname before deployment.
+The [six merged sprint pull requests](https://github.com/INGKAR-HACKER/ai-enhanced-students-feedback-analysis-system/pulls?q=is%3Apr+is%3Amerged) record the import of the original local commits. Each [milestone](https://github.com/INGKAR-HACKER/ai-enhanced-students-feedback-analysis-system/milestones?state=all) links to its implementation record. The hosting templates still require deployment settings and the Netlify backend proxy hostname.
 
 [Executed test evidence](docs/testing/RESULTS.md) · [Final delivery status](docs/FINAL-STATUS.md)
 

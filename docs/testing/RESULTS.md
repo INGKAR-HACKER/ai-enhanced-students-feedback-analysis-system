@@ -12,7 +12,8 @@
 | CSV and PDF | Teacher and administrator exports returned 200; PDF bytes generated; first institutional page rendered and visually checked |
 | Dependency audit | Zero vulnerabilities reported after updating Vitest to 5.1.2 |
 | Live AI | Failed verification: provider rejected environment credentials; not reported as success |
-| GitHub Actions / production | Not run; account connections/deployment unavailable |
+| GitHub Actions | [Frontend and backend passed](https://github.com/INGKAR-HACKER/ai-enhanced-students-feedback-analysis-system/actions/runs/47828037165) on main at `a8a9abb` |
+| Production | Cloud hosting, SMTP delivery and successful live AI inference remain unverified |
 
 Backend tests cover secure registration, sessions, password hashes, CSRF, origin checks, revocation, role scope, enrollment capacity, feedback ownership, anonymous identity omission, duplicate submissions, moderation, survey validation and AI adapter/worker contracts. Provider HTTP test responses are explicit test fixtures and never used as application output.
 
