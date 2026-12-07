@@ -28,7 +28,7 @@ COMMENTS = [
 def main():
     if get_settings().app_env == "production":
         raise SystemExit("Demonstration seed is forbidden in production")
-    password = os.environ.get("DEMO_PASSWORD", "")
+    password = get_settings().demo_password
     if len(password) < 12:
         raise SystemExit("Set DEMO_PASSWORD to a unique password of at least 12 characters")
     with SessionLocal() as db:

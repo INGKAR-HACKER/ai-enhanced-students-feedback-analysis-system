@@ -30,7 +30,10 @@ def db():
 @pytest.fixture
 def client(db):
     def override():
-        yield db
+        try:
+            yield db
+        finally:
+            db.rollback()
     app.dependency_overrides[get_db] = override
     with TestClient(app) as client:
         yield client
