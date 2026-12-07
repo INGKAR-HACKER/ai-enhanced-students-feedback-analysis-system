@@ -14,5 +14,6 @@ playwright-report/
 *.log
 *.db
 .DS_Store
+*.tsbuildinfo
 .openai/
 !.openai/hosting.json
