@@ -18,3 +18,7 @@
 Backend tests cover secure registration, sessions, password hashes, CSRF, origin checks, revocation, role scope, enrollment capacity, feedback ownership, anonymous identity omission, duplicate submissions, moderation, survey validation and AI adapter/worker contracts. Provider HTTP test responses are explicit test fixtures and never used as application output.
 
 Playwright checks real sign-in, permitted route navigation, visible page headings and absence of the generic load-error state for all three roles. They are smoke coverage, not exhaustive button-by-button or accessibility testing. Dashboard screenshots were captured from these actual browser sessions and are saved in ../screenshots. Synthetic seed data is marked in the interface.
+
+## Local provider update
+
+The free Ollama integration passed 37 backend tests, TypeScript validation, the frontend production build and a new teacher browser check. Real inference and persistence were verified. See [local AI evidence](LOCAL-AI.md) for measurements and known quality limits.
