@@ -3,6 +3,7 @@ import os
 import argparse
 import signal
 import time
+from contextlib import contextmanager
 from pathlib import Path
 import subprocess
 import sys
@@ -27,7 +28,10 @@ def main():
                 raise SystemExit("Campus Insight is already running at http://127.0.0.1:5174/login")
             os.kill(pid, signal.SIGTERM)
             for _ in range(100):
-                if not pid_file.exists():
+                try:
+                    os.kill(pid, 0)
+                except ProcessLookupError:
+                    pid_file.unlink(missing_ok=True)
                     break
                 time.sleep(0.1)
             if pid_file.exists():
@@ -57,11 +61,23 @@ def main():
             raise HTTPException(404, "File not found")
         return FileResponse(file if file.is_file() else dist / "index.html")
 
-    worker = subprocess.Popen([sys.executable, "-m", "app.ai.worker"], cwd=root / "backend", env=os.environ.copy())
+    class LocalServer(uvicorn.Server):
+        @contextmanager
+        def capture_signals(self):
+            yield
+
+    server = LocalServer(uvicorn.Config(app, host="127.0.0.1", port=5174))
+
+    def stop(signum, frame):
+        server.should_exit = True
+
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    worker = subprocess.Popen([sys.executable, "-m", "app.ai.worker"], cwd=root / "backend", env=os.environ.copy(), start_new_session=True)
     pid_file.write_text(str(os.getpid()))
     try:
         print(f"Open {origin}/login. Keep this terminal open.", flush=True)
-        uvicorn.run(app, host="127.0.0.1", port=5174)
+        server.run()
     finally:
         worker.terminate()
         try:
