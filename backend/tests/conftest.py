@@ -5,6 +5,7 @@ from sqlalchemy.orm import sessionmaker
 from fastapi.testclient import TestClient
 
 os.environ.setdefault("AI_ENABLED", "false")
+os.environ.setdefault("AI_PROVIDER", "openai")
 from app.models.entities import Base
 from app.database.session import get_db
 from app.database.bootstrap import bootstrap

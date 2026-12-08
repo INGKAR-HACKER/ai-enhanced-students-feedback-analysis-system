@@ -59,7 +59,7 @@ def run_once(session_factory=SessionLocal):
             job.status="completed";job.error_code=""
             if feedback_id:
                 db.execute(delete(SentimentAnalysis).where(SentimentAnalysis.feedback_id==feedback_id))
-                db.add(SentimentAnalysis(feedback_id=feedback_id,source_version=version,model=get_settings().openai_model,**result.model_dump()))
+                db.add(SentimentAnalysis(feedback_id=feedback_id,source_version=version,model=get_settings().ai_model,**result.model_dump()))
                 subject.ai_status="completed"
             else:
                 subject.status="completed";subject.summary=result.summary;subject.strengths=result.strengths;subject.concerns=result.concerns

@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Literal
 
 
 class Settings(BaseSettings):
@@ -13,6 +14,9 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     openai_model: str = "gpt-4.1-mini"
     ai_enabled: bool = False
+    ai_provider: Literal["openai", "ollama"] = "openai"
+    ollama_url: str = "http://127.0.0.1:11434"
+    ollama_model: str = "qwen3:1.7b"
     demo_password: str = ""
     smtp_host: str = ""
     smtp_port: int = 587
@@ -23,7 +27,11 @@ class Settings(BaseSettings):
 
     @property
     def ai_configured(self):
-        return self.ai_enabled and bool(self.openai_api_key)
+        return self.ai_enabled and (bool(self.ollama_model) if self.ai_provider == "ollama" else bool(self.openai_api_key))
+
+    @property
+    def ai_model(self):
+        return self.ollama_model if self.ai_provider == "ollama" else self.openai_model
 
     @property
     def origins(self):

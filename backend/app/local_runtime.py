@@ -48,6 +48,37 @@ def main():
 
     if get_settings().app_env != "development":
         raise SystemExit("The local launcher requires APP_ENV=development")
+    if get_settings().ai_provider == "ollama" and get_settings().ai_enabled:
+        import httpx
+        settings = get_settings()
+        try:
+            httpx.get(settings.ollama_url.rstrip("/") + "/api/version", timeout=2, trust_env=False).raise_for_status()
+        except httpx.HTTPError:
+            import shutil
+            from urllib.parse import urlparse
+            endpoint = urlparse(settings.ollama_url)
+            if endpoint.hostname not in ("127.0.0.1", "localhost") or endpoint.port not in (None, 11434):
+                raise SystemExit("Start the configured Ollama service before opening the site")
+            bundle = root.parents[1] / "work" / "tools" / "ollama" / "ollama"
+            executable = str(bundle) if bundle.is_file() else shutil.which("ollama")
+            if not executable:
+                raise SystemExit("Install Ollama and pull the configured model first")
+            ollama_env = dict(os.environ, OLLAMA_NO_CLOUD="1", OLLAMA_HOST="127.0.0.1:11434", OLLAMA_NUM_PARALLEL="1", OLLAMA_MAX_LOADED_MODELS="1")
+            if bundle.is_file():
+                ollama_env["OLLAMA_MODELS"] = str(root.parents[1] / "work" / "ollama-models")
+            log = (root / "backend" / "ollama-local.log").open("ab")
+            with log:
+                process = subprocess.Popen([executable, "serve"], env=ollama_env, stdout=log, stderr=log, start_new_session=True)
+            for _ in range(60):
+                if process.poll() is not None:
+                    raise SystemExit("Ollama could not start. Check backend/ollama-local.log")
+                try:
+                    httpx.get(settings.ollama_url.rstrip("/") + "/api/version", timeout=2, trust_env=False).raise_for_status()
+                    break
+                except httpx.HTTPError:
+                    time.sleep(1)
+            else:
+                raise SystemExit("Ollama has not become ready. Check backend/ollama-local.log")
     dist = (root / "frontend" / "dist").resolve()
     if not (dist / "index.html").is_file():
         raise SystemExit("Build the frontend first using npm run build")

@@ -4,11 +4,44 @@ import os
 from pathlib import Path
 import sys
 import json
+import argparse
 from datetime import datetime, timezone
 
 from dotenv import set_key
 from app.core.config import get_settings
 from app.ai.provider import analyze_feedback, synthesize_feedback, ProviderError
+
+
+COMMENTS = [
+    ("setup-en", "The teacher explains concepts clearly. Assessment instructions need more examples."),
+    ("setup-ru", "Преподаватель понятно объясняет материал, но критерии оценивания нужно уточнить."),
+    ("setup-kk", "Сабақ түсінікті, бірақ бағалау талаптарын нақтылау қажет."),
+]
+
+
+def configure_local(env_path: Path):
+    names = ("AI_ENABLED", "AI_PROVIDER")
+    previous = {name: os.environ.get(name) for name in names}
+    os.environ.update(AI_ENABLED="true", AI_PROVIDER="ollama")
+    get_settings.cache_clear()
+    try:
+        analyses = [analyze_feedback(body) for _, body in COMMENTS]
+        summary = synthesize_feedback(COMMENTS)
+        settings = get_settings()
+        values = {"AI_PROVIDER": "ollama", "AI_ENABLED": "true", "OLLAMA_URL": settings.ollama_url, "OLLAMA_MODEL": settings.ollama_model}
+        env_path.touch(mode=0o600, exist_ok=True)
+        env_path.chmod(0o600)
+        for name, value in values.items():
+            set_key(str(env_path), name, value)
+        env_path.chmod(0o600)
+        return analyses, summary
+    finally:
+        for name, value in previous.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+        get_settings.cache_clear()
 
 
 def configure(key: str, env_path: Path):
@@ -19,8 +52,8 @@ def configure(key: str, env_path: Path):
         raise ValueError("An OpenAI API key is required")
     if any(c.isspace() for c in key) or "*" in key or "…" in key or "..." in key:
         raise ValueError("Paste the complete secret key without spaces or masked characters")
-    previous = {name: os.environ.get(name) for name in ("OPENAI_API_KEY", "AI_ENABLED")}
-    os.environ.update(OPENAI_API_KEY=key.strip(), AI_ENABLED="true")
+    previous = {name: os.environ.get(name) for name in ("OPENAI_API_KEY", "AI_ENABLED", "AI_PROVIDER")}
+    os.environ.update(OPENAI_API_KEY=key.strip(), AI_ENABLED="true", AI_PROVIDER="openai")
     get_settings.cache_clear()
     try:
         comments = [
@@ -35,6 +68,7 @@ def configure(key: str, env_path: Path):
         env_path.chmod(0o600)
         set_key(str(env_path), "OPENAI_API_KEY", key.strip())
         set_key(str(env_path), "AI_ENABLED", "true")
+        set_key(str(env_path), "AI_PROVIDER", "openai")
         env_path.chmod(0o600)
         return analyses, summary
     finally:
@@ -47,6 +81,18 @@ def configure(key: str, env_path: Path):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--local", action="store_true", help="Verify Ollama without an API key")
+    args = parser.parse_args()
+    if args.local:
+        print("Verifying the local model on English, Russian, Kazakh and a course summary...", flush=True)
+        try:
+            configure_local(Path(__file__).resolve().parents[3] / ".env")
+        except ProviderError as error:
+            print(f"Local AI verification failed: {error.code}. Configuration was not enabled.")
+            return 1
+        print("Local AI verified and enabled. No cloud API key is required.")
+        return 0
     if not sys.stdin.isatty():
         raise SystemExit("Run this command in a terminal. The key is entered using a hidden prompt.")
     print("Verify AI using three synthetic comments and one course summary.")
