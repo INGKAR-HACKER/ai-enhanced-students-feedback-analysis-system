@@ -33,9 +33,38 @@ class Synthesis(BaseModel):
 
 
 class ProviderError(Exception):
-    def __init__(self,code,retryable=False):
+    def __init__(self,code,retryable=False,http_status=None):
         super().__init__(code)
         self.code,self.retryable=code,retryable
+        self.http_status=http_status
+
+
+def response_error(response):
+    """Return a fixed diagnostic code without exposing a provider message or key."""
+    status=response.status_code
+    try:
+        error=response.json().get("error",{})
+        code=error.get("code") if isinstance(error,dict) else None
+        kind=error.get("type") if isinstance(error,dict) else None
+    except (ValueError,AttributeError):
+        code=kind=None
+    if code in ("unsupported_country_region_territory","unsupported_country"):
+        return ProviderError("provider_region_unsupported",http_status=status)
+    if code in ("ip_not_authorized","ip_address_not_allowed"):
+        return ProviderError("provider_ip_not_allowed",http_status=status)
+    if status==401:
+        return ProviderError("provider_invalid_api_key" if code=="invalid_api_key" else "provider_authentication_failed",http_status=status)
+    if status==403:
+        return ProviderError("provider_access_denied",http_status=status)
+    if status==429:
+        if code in ("insufficient_quota","credit_balance_exhausted","billing_hard_limit_reached","organization_spend_limit_exceeded","project_spend_limit_exceeded","api_key_spend_limit_exceeded","organization_usage_limit_exceeded") or kind=="insufficient_quota":
+            return ProviderError("provider_quota_exhausted",http_status=status)
+        return ProviderError("rate_limited",True,http_status=status)
+    if status>=500:
+        return ProviderError("provider_unavailable",True,http_status=status)
+    if status==404 and code=="model_not_found":
+        return ProviderError("provider_model_unavailable",http_status=status)
+    return ProviderError("provider_request_rejected",http_status=status)
 
 
 def redact(text):
@@ -53,14 +82,8 @@ def structured_request(schema,system,payload):
         response=httpx.post("https://api.openai.com/v1/responses",headers={"Authorization":f"Bearer {settings.openai_api_key}"},json={"model":settings.openai_model,"store":False,"input":[{"role":"system","content":system},{"role":"user","content":json.dumps(payload,ensure_ascii=False)}],"text":{"format":{"type":"json_schema","name":schema.__name__.lower(),"schema":schema.model_json_schema(),"strict":True}},"max_output_tokens":3500},timeout=75)
     except (httpx.TimeoutException,httpx.NetworkError):
         raise ProviderError("provider_unreachable",True) from None
-    if response.status_code==429:
-        raise ProviderError("rate_limited",True)
-    if response.status_code>=500:
-        raise ProviderError("provider_unavailable",True)
-    if response.status_code in (401,403):
-        raise ProviderError("provider_credentials_rejected")
     if response.is_error:
-        raise ProviderError("provider_request_rejected")
+        raise response_error(response)
     try:
         data=response.json()
         if data.get("status")!="completed":

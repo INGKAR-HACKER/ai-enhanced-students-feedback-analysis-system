@@ -66,3 +66,27 @@ def test_unconfigured_summary_has_no_fake_results(client,db,university,monkeypat
     login(client,"teacher")
     assert client.post("/api/ai/summaries",headers=csrf(client),json={"offering_id":university["offerings"][0].id}).status_code==503
     assert client.get("/api/ai/summaries").json()["items"]==[]
+
+
+@pytest.mark.parametrize("status,body,code,retryable", [
+    (401, {"error":{"code":"invalid_api_key","message":"secret-value-must-not-leak"}}, "provider_invalid_api_key", False),
+    (401, {}, "provider_authentication_failed", False),
+    (403, {"error":{"code":"insufficient_permissions"}}, "provider_access_denied", False),
+    (403, {"error":{"code":"unsupported_country_region_territory"}}, "provider_region_unsupported", False),
+    (429, {"error":{"code":"credit_balance_exhausted"}}, "provider_quota_exhausted", False),
+    (429, {"error":{"type":"insufficient_quota"}}, "provider_quota_exhausted", False),
+    (429, {}, "rate_limited", True),
+    (503, {}, "provider_unavailable", True),
+    (404, {"error":{"code":"model_not_found"}}, "provider_model_unavailable", False),
+])
+def test_provider_errors_are_actionable_and_never_echo_secrets(status,body,code,retryable):
+    error=provider.response_error(httpx.Response(status,json=body))
+    assert error.code==code
+    assert error.retryable is retryable
+    assert error.http_status==status
+    assert "secret-value" not in str(error)
+
+
+def test_non_json_provider_error_does_not_hide_access_failure():
+    error=provider.response_error(httpx.Response(403,text="Forbidden"))
+    assert error.code=="provider_access_denied"
