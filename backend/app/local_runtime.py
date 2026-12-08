@@ -15,8 +15,19 @@ def main():
     root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser()
     parser.add_argument("--restart", action="store_true")
+    parser.add_argument("--public-origin", help="HTTPS origin of an explicitly shared demo tunnel")
+    parser.add_argument("--port", type=int, default=5174)
+    parser.add_argument("--no-worker", action="store_true", help="Use the worker managed by the local launcher")
+    parser.add_argument("--env-file", type=Path, help="Isolated settings file for a public demonstration")
     args = parser.parse_args()
-    pid_file = root / ".local-runtime.pid"
+    if args.public_origin:
+        if not args.env_file:
+            parser.error("Public demos require --env-file pointing to isolated demonstration settings")
+        from urllib.parse import urlsplit
+        endpoint = urlsplit(args.public_origin)
+        if endpoint.scheme != "https" or not endpoint.hostname or endpoint.username or endpoint.password or endpoint.path or endpoint.query or endpoint.fragment:
+            parser.error("--public-origin must be an HTTPS origin without credentials or a path")
+    pid_file = root / (".public-runtime.pid" if args.public_origin else ".local-runtime.pid")
     if pid_file.exists():
         pid = int(pid_file.read_text())
         try:
@@ -36,17 +47,19 @@ def main():
                 time.sleep(0.1)
             if pid_file.exists():
                 raise SystemExit("The previous server is still stopping. Try again shortly.")
-    os.environ.update({key: value for key, value in dotenv_values(root / ".env").items() if value is not None})
-    origin = "http://127.0.0.1:5174"
+    os.environ.update({key: value for key, value in dotenv_values(args.env_file or root / ".env").items() if value is not None})
+    origin = args.public_origin or f"http://127.0.0.1:{args.port}"
     origins = {x.strip() for x in os.environ.get("ALLOWED_ORIGINS", "").split(",") if x.strip()}
     os.environ.update(FRONTEND_URL=origin, ALLOWED_ORIGINS=",".join(sorted(origins | {origin})))
+    if args.public_origin:
+        os.environ.update(APP_ENV="production", COOKIE_SECURE="true", ALLOWED_ORIGINS=origin)
     from app.main import app
     from app.core.config import get_settings
     from fastapi import HTTPException
     from fastapi.responses import FileResponse
     import uvicorn
 
-    if get_settings().app_env != "development":
+    if not args.public_origin and get_settings().app_env != "development":
         raise SystemExit("The local launcher requires APP_ENV=development")
     if get_settings().ai_provider == "ollama" and get_settings().ai_enabled:
         import httpx
@@ -97,25 +110,26 @@ def main():
         def capture_signals(self):
             yield
 
-    server = LocalServer(uvicorn.Config(app, host="127.0.0.1", port=5174))
+    server = LocalServer(uvicorn.Config(app, host="127.0.0.1", port=args.port))
 
     def stop(signum, frame):
         server.should_exit = True
 
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
-    worker = subprocess.Popen([sys.executable, "-m", "app.ai.worker"], cwd=root / "backend", env=os.environ.copy(), start_new_session=True)
+    worker = None if args.no_worker else subprocess.Popen([sys.executable, "-m", "app.ai.worker"], cwd=root / "backend", env=os.environ.copy(), start_new_session=True)
     pid_file.write_text(str(os.getpid()))
     try:
         print(f"Open {origin}/login. Keep this terminal open.", flush=True)
         server.run()
     finally:
-        worker.terminate()
-        try:
-            worker.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            worker.kill()
-            worker.wait()
+        if worker:
+            worker.terminate()
+            try:
+                worker.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                worker.kill()
+                worker.wait()
         pid_file.unlink(missing_ok=True)
 
 
