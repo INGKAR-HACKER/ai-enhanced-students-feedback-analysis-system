@@ -15,5 +15,6 @@ playwright-report/
 *.db
 .DS_Store
 *.tsbuildinfo
+.local-runtime.pid
 .openai/
 !.openai/hosting.json
