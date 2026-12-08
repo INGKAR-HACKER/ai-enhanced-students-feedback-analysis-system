@@ -24,9 +24,9 @@ services:
       - key: DEMO_PASSWORD
         generateValue: true
       - key: AI_ENABLED
-        value: "false"
+        value: "true"
       - key: AI_PROVIDER
-        value: openai
+        value: builtin
 databases:
   - name: campus-insight-demo-db
     plan: free

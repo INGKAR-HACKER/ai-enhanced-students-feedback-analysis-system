@@ -54,11 +54,11 @@ jobs:
         run: docker build -f backend/Dockerfile -t campus-insight-ci .
       - name: Boot cloud runtime with a new isolated sample database
         run: |
-          docker run -d --name campus-insight-ci --network host --add-host ci-postgres:127.0.0.1 \
+          docker run -d --name campus-insight-ci --memory 512m --cpus 1 --network host --add-host ci-postgres:127.0.0.1 \
             -e DATABASE_URL=postgresql://feedback:ci-image-only@ci-postgres:5432/feedback_test \
             -e RENDER_EXTERNAL_URL=https://campus-ci.example.test \
             -e INITIALIZE_SYNTHETIC_DEMO=true -e DEMO_PASSWORD=CI-only-synthetic-demo-2026 \
-            -e AI_ENABLED=false -e PORT=8000 campus-insight-ci
+            -e AI_ENABLED=true -e AI_PROVIDER=builtin -e PORT=8000 campus-insight-ci
           for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:8000/api/health >/tmp/campus-ci-health.json; then
               exit 0
@@ -82,6 +82,45 @@ jobs:
               cookies = response.headers.get_all('Set-Cookie')
               assert len(cookies) == 2 and all('Secure' in cookie for cookie in cookies)
           print('Complete cloud image boot, sample provisioning, SPA and secure login passed')
+          PY
+      - name: Verify real models within the free cloud memory limit
+        run: |
+          docker run --rm --memory 512m --cpus 1 --entrypoint python \
+            -e AI_ENABLED=true -e AI_PROVIDER=builtin campus-insight-ci -m app.ai.verify_builtin
+      - name: Verify a durable AI summary with free-plan CPU and memory limits
+        run: |
+          docker update --cpus 0.1 campus-insight-ci
+          python - <<'PY'
+          import json, time
+          import urllib.request
+          from http.cookies import SimpleCookie
+          base='http://127.0.0.1:8000'
+          headers={'Content-Type':'application/json','Origin':'https://campus-ci.example.test'}
+          def request(path,data=None):
+              payload=None if data is None else json.dumps(data).encode()
+              return urllib.request.urlopen(urllib.request.Request(base+path,data=payload,headers=headers),timeout=30)
+          with request('/api/auth/login',{'email':'teacher@example.edu','password':'CI-only-synthetic-demo-2026'}) as response:
+              jar=SimpleCookie()
+              for cookie in response.headers.get_all('Set-Cookie'):jar.load(cookie)
+          headers['Cookie']='; '.join(key+'='+value.value for key,value in jar.items())
+          headers['X-CSRF-Token']=jar['campus_csrf'].value
+          with request('/api/ai/status') as response:
+              status=json.load(response)
+              assert status['configured'] and status['builtin']
+          with request('/api/courses?page_size=200') as response:
+              course=next(item for item in json.load(response)['items'] if item['feedback_count']>=3)
+          with request('/api/ai/summaries',{'offering_id':course['id']}) as response:identifier=json.load(response)['id']
+          started=time.monotonic()
+          while time.monotonic()-started<600:
+              with request('/api/ai/summaries') as response:
+                  row=next(item for item in json.load(response)['items'] if item['id']==identifier)
+              if row['status']=='completed':
+                  assert row['recommendations'] and row['source_count']>=3
+                  print('Real persisted summary completed at 0.1 CPU / 512 MB in',round(time.monotonic()-started,1),'seconds')
+                  break
+              if row['status']=='failed':raise AssertionError(row['status'])
+              time.sleep(5)
+          else:raise AssertionError('Cloud AI summary timed out')
           PY
       - name: Show deployment logs on failure
         if: failure()

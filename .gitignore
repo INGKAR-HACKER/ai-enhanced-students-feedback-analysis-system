@@ -17,6 +17,7 @@ playwright-report/
 *.tsbuildinfo
 .local-runtime.pid
 .public-runtime.pid
+/models/
 .ai-setup-status.json
 .openai/
 !.openai/hosting.json

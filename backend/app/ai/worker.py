@@ -13,7 +13,8 @@ def run_once(session_factory=SessionLocal):
     if not get_settings().ai_configured:
         return False
     with session_factory() as db:
-        job=db.scalar(select(AIJob).where(or_(and_(AIJob.status=="pending",AIJob.available_at<=now()),and_(AIJob.status=="processing",AIJob.locked_at<now()-timedelta(minutes=5)))).order_by(AIJob.available_at).with_for_update(skip_locked=True).limit(1))
+        lease_minutes = 15 if get_settings().ai_provider == "builtin" else 5
+        job=db.scalar(select(AIJob).where(or_(and_(AIJob.status=="pending",AIJob.available_at<=now()),and_(AIJob.status=="processing",AIJob.locked_at<now()-timedelta(minutes=lease_minutes)))).order_by(AIJob.available_at).with_for_update(skip_locked=True).limit(1))
         if not job:
             return False
         job.status="processing";job.locked_at=now();job.attempts+=1

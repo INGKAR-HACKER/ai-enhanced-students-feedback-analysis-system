@@ -20,13 +20,17 @@ The URL can receive requests while the Mac is off. Render's free web service sle
 
 Official references: [free-service limits](https://render.com/docs/free), [Blueprint configuration](https://render.com/docs/blueprint-spec), [deployment button](https://render.com/docs/deploy-to-render).
 
-## AI also needs a cloud provider
+## Built-in AI runs on the cloud host
 
-The free Ollama model on the Mac does not move to Render's small free web instance. This Blueprint deliberately reports AI as unavailable until a real cloud provider is configured. Other application features continue to work. Do not describe this initial cloud deployment as having working AI.
+The updated image includes two pinned, checksum-verified real models. Multilingual MiniLM performs neural nearest-prototype sentiment and topic classification. Script detection labels English, Russian and Kazakh. LFM2.5-350M QAD Q4 generates an English summary and a practical recommendation from the classifier's English pattern reports. Its factual lists and source IDs are constrained to those reports. This is a small-model interpretation of classified patterns, not an unrestricted large language model reading every original comment. Human review remains necessary.
 
-For the existing OpenAI adapter, add a valid `OPENAI_API_KEY` with available quota, set `AI_PROVIDER=openai` and `AI_ENABLED=true`, then redeploy. Provider access can incur charges; review its pricing before enabling it. Enter keys only in Render's secret environment settings. The runtime starts the durable AI worker with the web server when AI is configured. On the free plan both stop during inactivity and resume when the web service wakes.
+The models execute sequentially in short-lived CPU processes; their weights are not held together in memory. A single background worker thread shares the web process's Python runtime. No API key, Ollama service, tunnel, or connection to the Mac is used. No comments are sent to an external inference provider. The Docker build downloads only pinned model files, verifies SHA256 and includes licenses.
 
-Alternatively, configure an independently hosted Ollama service via `AI_PROVIDER=ollama`, `OLLAMA_URL`, and `OLLAMA_MODEL`, then enable AI. It must remain available without the Mac. Never expose an unauthenticated private Ollama endpoint or the Mac's database publicly. Provisioning such a model service is a separate deployment and may require a paid plan.
+For a NEW deployment, the Blueprint sets `AI_ENABLED=true` and `AI_PROVIDER=builtin`. For the EXISTING Render service, open its Blueprint and choose **Manual Sync** to apply the updated configuration and rebuild from GitHub. Check that the service environment has those two values. Alternatively set them explicitly and use **Manual Deploy → Deploy latest commit**. Keep the same service to preserve its existing `onrender.com` URL, database and accounts. Do not recreate or reseed the database. Changing the model does not reset passwords.
+
+Free CPU inference is slower than the Mac demonstration. Summaries normally use up to six recent approved comments (or the configured minimum if higher) and bounded excerpts. Classification is approximate and does not provide calibrated confidence. The generation model sees semantic findings, not full original comments, so review the linked original evidence before using recommendations. Do not call it verified until the actual cloud job completes.
+
+Existing OpenAI and Ollama providers remain optional. They require a usable remote provider or server if the Mac is off. An explicit `AI_ENABLED=false` disables processing. These optional providers are not used as hidden fallbacks.
 
 ## Verify after deployment
 

@@ -18,7 +18,7 @@ def status(db:Session=Depends(get_db),user:User=Depends(require("teacher","admin
         ids=select(Feedback.id).join(Enrollment,Enrollment.id==Feedback.enrollment_id).join(Offering,Offering.id==Enrollment.offering_id).where(Offering.teacher_id==user.id)
         summaries=select(AISummary.id).join(Offering,Offering.id==AISummary.offering_id).where(Offering.teacher_id==user.id)
         jobs=jobs.where(or_(AIJob.feedback_id.in_(ids),AIJob.summary_id.in_(summaries)))
-    return {"configured":get_settings().ai_configured,"provider":get_settings().ai_provider,"local":get_settings().ai_provider=="ollama","model":get_settings().ai_model if get_settings().ai_configured else None,"queue":dict(db.execute(jobs.group_by(AIJob.status)).all()),"minimum_feedback":policy(db)["ai_minimum_feedback"],"disclaimer":"AI-generated interpretations are advisory and must be reviewed by a person. Confidence is not calibrated probability."}
+    return {"configured":get_settings().ai_configured,"provider":get_settings().ai_provider,"builtin":get_settings().ai_provider=="builtin","local":get_settings().ai_provider=="ollama","model":get_settings().ai_model if get_settings().ai_configured else None,"queue":dict(db.execute(jobs.group_by(AIJob.status)).all()),"minimum_feedback":policy(db)["ai_minimum_feedback"],"disclaimer":"AI-generated interpretations are advisory and must be reviewed by a person. Confidence is not calibrated probability."}
 
 
 @router.get("/summaries")
@@ -42,7 +42,7 @@ def request_summary(data:SummaryRequest,user:User=Depends(require("teacher","adm
     existing=db.scalar(select(AISummary).where(AISummary.offering_id==data.offering_id,AISummary.status.in_(["pending","processing"])))
     if existing:return {"id":existing.id,"status":existing.status}
     minimum=policy(db)["ai_minimum_feedback"]
-    limit=max(20,minimum) if get_settings().ai_provider=="ollama" else 100
+    limit=max(6,minimum) if get_settings().ai_provider=="builtin" else max(20,minimum) if get_settings().ai_provider=="ollama" else 100
     feedback=db.scalars(select(Feedback).join(Enrollment,Enrollment.id==Feedback.enrollment_id).where(Enrollment.offering_id==data.offering_id,Feedback.moderation_status=="approved").order_by(Feedback.created_at.desc()).limit(limit)).all()
     if len(feedback)<minimum:raise HTTPException(409,f"At least {minimum} approved comments are required for a summary")
     summary=AISummary(offering_id=data.offering_id,requested_by=user.id,source_feedback_ids=[f.id for f in feedback],source_count=len(feedback),model=get_settings().ai_model)

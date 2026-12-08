@@ -3,6 +3,7 @@ import os
 import signal
 import subprocess
 import sys
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -60,7 +61,24 @@ def main():
 
     server = CloudServer(uvicorn.Config(app, host="0.0.0.0", port=int(os.environ.get("PORT", "8000"))))
     worker = None
-    if settings.ai_configured:
+    worker_stop = threading.Event()
+    worker_thread = None
+    if settings.ai_configured and settings.ai_provider == "builtin":
+        # Share the web process's lightweight Python runtime. The two heavy
+        # inference processes run one at a time and exit after each job.
+        from app.ai.worker import run_once
+        def process_jobs():
+            while not worker_stop.is_set():
+                try:
+                    worked = run_once()
+                except Exception:
+                    print("Built-in AI job failed; retrying without logging feedback", flush=True)
+                    worked = False
+                if not worked:
+                    worker_stop.wait(5)
+        worker_thread = threading.Thread(target=process_jobs, daemon=True, name="builtin-ai-worker")
+        worker_thread.start()
+    elif settings.ai_configured:
         worker = subprocess.Popen([sys.executable, "-m", "app.ai.worker"], cwd=root / "backend", env=os.environ.copy())
 
     def stop(signum, frame):
@@ -71,6 +89,9 @@ def main():
     try:
         server.run()
     finally:
+        worker_stop.set()
+        if worker_thread:
+            worker_thread.join(timeout=2)
         if worker:
             worker.terminate()
             try:

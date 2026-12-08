@@ -1,0 +1,3 @@
+Embeddings: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2, quantized by Xenova. Apache License 2.0.
+Generation: LiquidAI/LFM2.5-350M official QAD Q4_0 weights. LFM Open License v1.0.
+Runtime: ggml-org/llama.cpp b13077, MIT. Model URLs, revisions and hashes: app/ai/builtin_manifest.json.
