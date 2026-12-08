@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Literal
+from pydantic import field_validator
 
 
 class Settings(BaseSettings):
@@ -24,6 +25,14 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = "feedback@example.edu"
     smtp_tls: bool = True
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def postgres_driver(cls, value):
+        for prefix in ("postgres://", "postgresql://"):
+            if isinstance(value, str) and value.startswith(prefix):
+                return "postgresql+psycopg://" + value[len(prefix):]
+        return value
 
     @property
     def ai_configured(self):

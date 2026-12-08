@@ -55,8 +55,7 @@ def main():
         os.environ.update(APP_ENV="production", COOKIE_SECURE="true", ALLOWED_ORIGINS=origin)
     from app.main import app
     from app.core.config import get_settings
-    from fastapi import HTTPException
-    from fastapi.responses import FileResponse
+    from app.frontend import attach_frontend
     import uvicorn
 
     if not args.public_origin and get_settings().app_env != "development":
@@ -96,14 +95,7 @@ def main():
     if not (dist / "index.html").is_file():
         raise SystemExit("Build the frontend first using npm run build")
 
-    @app.get("/{path:path}", include_in_schema=False)
-    def frontend(path: str):
-        if path == "api" or path.startswith("api/"):
-            raise HTTPException(404, "API route not found")
-        file = (dist / path).resolve()
-        if not file.is_relative_to(dist):
-            raise HTTPException(404, "File not found")
-        return FileResponse(file if file.is_file() else dist / "index.html")
+    attach_frontend(app, dist)
 
     class LocalServer(uvicorn.Server):
         @contextmanager

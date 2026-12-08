@@ -1,5 +1,14 @@
 .git
 .env
+.env.*
+**/.env
+**/.env.*
+**/*.log
+**/test-results
+**/playwright-report
+.local-runtime.pid
+.public-runtime.pid
+.ai-setup-status.json
 **/node_modules
 **/__pycache__
 **/.pytest_cache

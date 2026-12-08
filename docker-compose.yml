@@ -16,6 +16,8 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     env_file: .env
+    # Keep the existing local API/development workflow separate from cloud boot.
+    command: ["sh", "-c", "python -m alembic upgrade head && python -m app.database.bootstrap && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
     environment:
       DATABASE_URL: postgresql+psycopg://feedback:${POSTGRES_PASSWORD}@db:5432/feedback
     ports: ["8000:8000"]

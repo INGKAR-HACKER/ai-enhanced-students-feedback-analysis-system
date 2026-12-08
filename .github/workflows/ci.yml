@@ -37,3 +37,55 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci && npm test && npm run build
         working-directory: frontend
+  deployment-image:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: feedback
+          POSTGRES_PASSWORD: ci-image-only
+          POSTGRES_DB: feedback_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U feedback" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the complete cloud website image
+        run: docker build -f backend/Dockerfile -t campus-insight-ci .
+      - name: Boot cloud runtime with a new isolated sample database
+        run: |
+          docker run -d --name campus-insight-ci --network host --add-host ci-postgres:127.0.0.1 \
+            -e DATABASE_URL=postgresql://feedback:ci-image-only@ci-postgres:5432/feedback_test \
+            -e RENDER_EXTERNAL_URL=https://campus-ci.example.test \
+            -e INITIALIZE_SYNTHETIC_DEMO=true -e DEMO_PASSWORD=CI-only-synthetic-demo-2026 \
+            -e AI_ENABLED=false -e PORT=8000 campus-insight-ci
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8000/api/health >/tmp/campus-ci-health.json; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs campus-insight-ci
+          exit 1
+      - name: Verify SPA, seeded teacher login and secure cookies
+        run: |
+          python - <<'PY'
+          import json
+          import urllib.request
+          base = 'http://127.0.0.1:8000'
+          with urllib.request.urlopen(base + '/app/dashboard') as response:
+              assert 'id="root"' in response.read().decode()
+          payload = json.dumps({'email': 'teacher@example.edu', 'password': 'CI-only-synthetic-demo-2026'}).encode()
+          request = urllib.request.Request(base + '/api/auth/login', data=payload, headers={'Content-Type': 'application/json', 'Origin': 'https://campus-ci.example.test'})
+          with urllib.request.urlopen(request) as response:
+              assert json.load(response)['role'] == 'teacher'
+              cookies = response.headers.get_all('Set-Cookie')
+              assert len(cookies) == 2 and all('Secure' in cookie for cookie in cookies)
+          print('Complete cloud image boot, sample provisioning, SPA and secure login passed')
+          PY
+      - name: Show deployment logs on failure
+        if: failure()
+        run: docker logs campus-insight-ci || true
+      - name: Stop test deployment
+        if: always()
+        run: docker rm -f campus-insight-ci || true

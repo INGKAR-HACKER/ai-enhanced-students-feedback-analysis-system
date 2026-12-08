@@ -14,6 +14,8 @@ Install Ollama, run `ollama pull qwen3:1.7b`, and run `ollama serve`. From `back
 
 ## Run and deploy
 
+For a website that works with the Mac closed, use the [cloud deployment instructions](docs/deployment/CLOUD.md) and [Deploy on Render](https://render.com/deploy?repo=https://github.com/INGKAR-HACKER/ai-enhanced-students-feedback-analysis-system). The prepared Blueprint deploys the frontend and API together plus a new synthetic demonstration database, both on explicit Free plans. Hosting is still pending account authorization and live verification. Free Render PostgreSQL expires in 30 days; cloud AI needs its own available provider and is initially disabled. The local Ollama model continues to work only while its Mac is running.
+
 See [deployment runbook](docs/deployment/RUNBOOK.md). Standard local commands:
 
 ```sh
@@ -40,7 +42,7 @@ The AI worker runs separately with `python -m app.ai.worker`. An explicit DEMO_P
 - [User manual and defense walkthrough](docs/manual/USER-MANUAL.md)
 - [Sprint 1](docs/sprints/sprint-01.md), [Sprint 2](docs/sprints/sprint-02.md), [Sprint 3](docs/sprints/sprint-03.md), [Sprint 4](docs/sprints/sprint-04.md), [Sprint 5](docs/sprints/sprint-05.md), [Sprint 6](docs/sprints/sprint-06.md)
 
-The [six merged sprint pull requests](https://github.com/INGKAR-HACKER/ai-enhanced-students-feedback-analysis-system/pulls?q=is%3Apr+is%3Amerged) record the import of the original local commits. Each [milestone](https://github.com/INGKAR-HACKER/ai-enhanced-students-feedback-analysis-system/milestones?state=all) links to its implementation record. The hosting templates still require deployment settings and the Netlify backend proxy hostname.
+The [six merged sprint pull requests](https://github.com/INGKAR-HACKER/ai-enhanced-students-feedback-analysis-system/pulls?q=is%3Apr+is%3Amerged) record the import of the original local commits. Each [milestone](https://github.com/INGKAR-HACKER/ai-enhanced-students-feedback-analysis-system/milestones?state=all) links to its implementation record. The Render Blueprint serves the complete app from one origin; the optional split Netlify deployment still requires its actual backend proxy hostname.
 
 [Executed test evidence](docs/testing/RESULTS.md) · [Final delivery status](docs/FINAL-STATUS.md)
 
