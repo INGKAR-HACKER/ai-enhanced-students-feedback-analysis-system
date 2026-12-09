@@ -1,0 +1,10 @@
+{
+  "x86_64": {
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13077/llama-b13077-bin-ubuntu-x64.tar.gz",
+    "sha256": "51ed6dd1371e96aaa678a8ed68cb182c30ff3ad26484110b75b21b1defe40033"
+  },
+  "aarch64": {
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13077/llama-b13077-bin-ubuntu-arm64.tar.gz",
+    "sha256": "004a211a19f9e842c9c261759a8925417aa65024578f1adc6d5d6196f6399e96"
+  }
+}

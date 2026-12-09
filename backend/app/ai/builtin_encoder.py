@@ -47,7 +47,7 @@ class Encoder:
     def __init__(self, directory):
         import numpy as np
         import onnxruntime as ort
-        from tokenizers import Tokenizer
+        import sentencepiece as spm
         ort.disable_telemetry_events()
         self.np = np
         options = ort.SessionOptions()
@@ -55,16 +55,19 @@ class Encoder:
         options.enable_cpu_mem_arena = False
         options.log_severity_level = 3
         directory = Path(directory)
+        # The original compact SentencePiece vocabulary avoids the large
+        # temporary JSON tokenizer allocations on small cloud instances.
+        self.tokenizer = spm.SentencePieceProcessor(model_file=str(directory / "sentencepiece.bpe.model"))
         self.model = ort.InferenceSession(str(directory / "encoder.onnx"), sess_options=options, providers=["CPUExecutionProvider"])
-        self.tokenizer = Tokenizer.from_file(str(directory / "tokenizer.json"))
-        self.tokenizer.enable_truncation(max_length=128)
         self.prototypes = np.stack([self.encode(item[2]) for item in PROTOTYPES])
         self.neutral = np.stack([self.encode("The course meets twice a week and assignments are submitted online."), self.encode("The syllabus lists five assignments during the semester.")])
 
     def encode(self, text):
         np = self.np
-        encoded = self.tokenizer.encode(text)
-        feed = {"input_ids": np.array([encoded.ids], dtype=np.int64), "attention_mask": np.array([encoded.attention_mask], dtype=np.int64), "token_type_ids": np.array([encoded.type_ids], dtype=np.int64)}
+        # XLM-R's fairseq mapping: BOS=0, PAD=1, EOS=2, UNK=3;
+        # regular SentencePiece IDs are shifted by one.
+        ids = [0] + [item + 1 if item else 3 for item in self.tokenizer.encode(text)[:126]] + [2]
+        feed = {"input_ids": np.array([ids], dtype=np.int64), "attention_mask": np.ones((1, len(ids)), dtype=np.int64), "token_type_ids": np.zeros((1, len(ids)), dtype=np.int64)}
         output = self.model.run(None, {item.name: feed[item.name] for item in self.model.get_inputs()})[0]
         vector = output[0].mean(axis=0)
         return vector / max(float(np.linalg.norm(vector)), 1e-10)

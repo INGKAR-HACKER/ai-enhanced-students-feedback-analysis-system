@@ -14,7 +14,7 @@ def test_builtin_is_unconfigured_without_model_files(tmp_path):
 
 
 def test_builtin_requires_no_api_key_when_all_artifacts_exist(tmp_path):
-    for name in ("encoder.onnx", "tokenizer.json", "generator.gguf", "llama-server"):
+    for name in ("encoder.onnx", "sentencepiece.bpe.model", "generator.gguf", "llama-server"):
         (tmp_path / name).write_text("test artifact")
     settings = Settings(_env_file=None, ai_provider="builtin", ai_enabled=True, builtin_ai_dir=str(tmp_path), builtin_llama_server=str(tmp_path / "llama-server"), openai_api_key="")
     assert settings.ai_configured

@@ -62,7 +62,7 @@ def generate(reports):
     schema = constrained_schema(Synthesis.model_json_schema(), reports)
     has_concerns = any(report["reported_concerns"] for report in reports)
     instruction = "There ARE reported concerns. Describe those concerns in the summary. Recommend a concrete improvement addressing one of them." if has_concerns else "There are no classified concerns. Summarize the supplied strengths and recommend preserving one or gathering more detailed feedback."
-    command = [settings.builtin_llama_server, "--model", str(Path(settings.builtin_ai_dir) / "generator.gguf"), "--host", "127.0.0.1", "--port", "8083", "--ctx-size", "2048", "--batch-size", "32", "--ubatch-size", "16", "--threads", "1", "--threads-batch", "1", "--parallel", "1", "--n-gpu-layers", "0", "--jinja", "--no-warmup", "--no-webui", "--fit", "off", "--log-disable"]
+    command = [settings.builtin_llama_server, "--model", str(Path(settings.builtin_ai_dir) / "generator.gguf"), "--host", "127.0.0.1", "--port", "8083", "--ctx-size", "2048", "--batch-size", "32", "--ubatch-size", "16", "--threads", "1", "--threads-batch", "1", "--parallel", "1", "--n-gpu-layers", "0", "--jinja", "--no-warmup", "--no-webui", "--no-repack", "--fit", "off", "--log-disable"]
     try:
         # The encoder process has exited before the generator is started. Neither
         # model is loaded into the web process or left consuming RAM between jobs.

@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     def ai_configured(self):
         if self.ai_provider == "builtin":
             from pathlib import Path
-            return self.ai_enabled and all((Path(self.builtin_ai_dir) / name).is_file() for name in ("encoder.onnx", "tokenizer.json", "generator.gguf")) and Path(self.builtin_llama_server).is_file()
+            return self.ai_enabled and all((Path(self.builtin_ai_dir) / name).is_file() for name in ("encoder.onnx", "sentencepiece.bpe.model", "generator.gguf")) and Path(self.builtin_llama_server).is_file()
         return self.ai_enabled and (bool(self.ollama_model) if self.ai_provider == "ollama" else bool(self.openai_api_key))
 
     @property
