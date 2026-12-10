@@ -92,6 +92,7 @@ jobs:
           docker update --cpus 0.1 campus-insight-ci
           python - <<'PY'
           import json, time
+          from concurrent.futures import ThreadPoolExecutor
           import urllib.request
           from http.cookies import SimpleCookie
           base='http://127.0.0.1:8000'
@@ -112,8 +113,14 @@ jobs:
           with request('/api/ai/summaries',{'offering_id':course['id']}) as response:identifier=json.load(response)['id']
           started=time.monotonic()
           while time.monotonic()-started<600:
-              with request('/api/ai/summaries') as response:
-                  row=next(item for item in json.load(response)['items'] if item['id']==identifier)
+              def read(path):
+                  with request(path) as response:return json.load(response)
+              # Match an AI page's concurrent reads while inference runs, so
+              # health alone cannot hide an unavailable workspace endpoint.
+              with ThreadPoolExecutor(max_workers=4) as pool:
+                  health,status,courses,summaries=pool.map(read,['/api/health','/api/ai/status','/api/courses?page_size=200','/api/ai/summaries'])
+              assert health['status']=='ok' and status['configured'] and courses['items']
+              row=next(item for item in summaries['items'] if item['id']==identifier)
               if row['status']=='completed':
                   assert row['recommendations'] and row['source_count']>=3
                   print('Real persisted summary completed at 0.1 CPU / 512 MB in',round(time.monotonic()-started,1),'seconds')

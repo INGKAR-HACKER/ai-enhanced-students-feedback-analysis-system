@@ -1,6 +1,6 @@
 import {useEffect,useId,useRef, type ReactNode} from 'react';
 import {AlertCircle,Inbox,LoaderCircle,X,ChevronLeft,ChevronRight,Search} from 'lucide-react';
-export function Loading(){return <div className="state" role="status"><LoaderCircle className="spin" size={24}/><p>Loading your workspace…</p></div>}
+export function Loading({message='Loading your workspace…'}:{message?:string}={}){return <div className="state" role="status"><LoaderCircle className="spin" size={24}/><p>{message}</p></div>}
 export function ErrorState({message,retry}:{message:string;retry?:()=>void}){return <div className="state error" role="alert"><AlertCircle size={28}/><h3>We couldn’t load this view</h3><p>{message}</p>{retry&&<button className="button secondary" onClick={retry}>Try again</button>}</div>}
 export function Empty({title='Nothing here yet',description,children}:{title?:string;description?:string;children?:ReactNode}){return <div className="state"><Inbox size={30}/><h3>{title}</h3><p>{description}</p>{children}</div>}
 export function Badge({children,tone='neutral'}:{children:ReactNode;tone?:string}){return <span className={`badge ${tone}`}>{children}</span>}

@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -42,7 +43,7 @@ def health():
             connection.execute(text("SELECT 1"))
     except Exception:
         return JSONResponse({"status": "unhealthy", "database": "unavailable"}, status_code=503)
-    return {"status": "ok", "database": "postgresql", "ai": "configured" if settings.ai_configured else "unconfigured", "email": "configured" if settings.smtp_host else "unconfigured"}
+    return {"status": "ok", "database": "postgresql", "ai": "configured" if settings.ai_configured else "unconfigured", "email": "configured" if settings.smtp_host else "unconfigured", "release": os.environ.get("CAMPUS_RELEASE", "development"), "revision": os.environ.get("RENDER_GIT_COMMIT")}
 
 
 app.include_router(auth.router, prefix="/api")
