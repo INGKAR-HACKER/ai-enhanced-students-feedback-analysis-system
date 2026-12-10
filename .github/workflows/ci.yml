@@ -123,6 +123,11 @@ jobs:
               row=next(item for item in summaries['items'] if item['id']==identifier)
               if row['status']=='completed':
                   assert row['recommendations'] and row['source_count']>=3
+                  with request('/api/analytics?offering_id='+course['id']) as response:
+                      analytics=json.load(response)
+                  analyzed=sum(item['value'] for item in analytics['sentiment'])
+                  assert analyzed==row['source_count'], (analyzed,row['source_count'])
+                  print('Sentiment chart includes all',analyzed,'source comments from the real summary job')
                   print('Real persisted summary completed at 0.1 CPU / 512 MB in',round(time.monotonic()-started,1),'seconds')
                   break
               if row['status']=='failed':raise AssertionError(row['status'])

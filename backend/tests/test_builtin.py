@@ -5,7 +5,7 @@ import pytest
 
 from app.ai import builtin
 from app.ai.builtin_encoder import language
-from app.ai.provider import Synthesis, ProviderError
+from app.ai.provider import Analysis, Synthesis, ProviderError
 from app.core.config import Settings
 
 
@@ -36,10 +36,13 @@ def test_neural_classifier_failure_has_no_fabricated_fallback(monkeypatch):
 
 
 def test_aliases_are_mapped_back_to_actual_feedback_ids(monkeypatch):
-    monkeypatch.setattr(builtin, "classify", lambda texts: [{"patterns": [{"sentiment": "negative", "description": "Unclear criteria"}]} for _ in texts])
+    monkeypatch.setattr(builtin, "classify", lambda texts: [{"analysis": {"sentiment":"negative","confidence":None,"topics":["Assessment fairness"],"language":"en"}, "patterns": [{"sentiment": "negative", "description": "Unclear criteria"}]} for _ in texts])
     monkeypatch.setattr(builtin, "generate", lambda reports: Synthesis(summary="Students report unclear grading criteria.", strengths=[], concerns=["Unclear criteria"], recommendations=[{"title": "Clarify grading", "action": "Publish a marking rubric before assignments.", "evidence_ids": ["c1"]}]))
     result = builtin.summarize([("real-source-uuid", "Unclear rubric")])
     assert result.recommendations[0].evidence_ids == ["real-source-uuid"]
+    assert result._source_analyses["real-source-uuid"].sentiment == "negative"
+    assert "_source_analyses" not in result.model_dump()
+    assert "_source_analyses" not in Synthesis.model_json_schema()["properties"]
 
 
 @pytest.mark.parametrize("text,expected", [("Clear lessons", "en"), ("Понятные объяснения", "ru"), ("Түсінікті сабақтар", "kk"), ("你好", "other")])

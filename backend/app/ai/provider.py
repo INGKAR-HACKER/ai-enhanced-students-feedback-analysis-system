@@ -3,7 +3,7 @@ import json
 import re
 from typing import Literal
 import httpx
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 from app.core.config import get_settings
 
 Topic = Literal["Teaching quality","Communication","Course difficulty","Learning materials","Workload","Assessment fairness","Course organization","Student engagement","Technical issues","Learning environment"]
@@ -30,6 +30,9 @@ class Synthesis(BaseModel):
     strengths: list[str] = Field(max_length=10)
     concerns: list[str] = Field(max_length=10)
     recommendations: list[Recommendation] = Field(min_length=1,max_length=10)
+    # Real source classifications may accompany a built-in summary internally.
+    # They are not a model-generated JSON field or part of the public response.
+    _source_analyses: dict[str, Analysis] = PrivateAttr(default_factory=dict)
 
 
 class ProviderError(Exception):

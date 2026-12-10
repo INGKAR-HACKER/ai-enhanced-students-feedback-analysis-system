@@ -66,10 +66,16 @@ def main():
     if settings.ai_configured and settings.ai_provider == "builtin":
         # Share the web process's lightweight Python runtime. The two heavy
         # inference processes run one at a time and exit after each job.
-        from app.ai.worker import run_once
+        from app.ai.worker import run_once, recover_summary_sentiments
         def process_jobs():
+            recovery_done = False
             while not worker_stop.is_set():
                 try:
+                    if not recovery_done:
+                        recovered = recover_summary_sentiments()
+                        if recovered:
+                            print(f"Queued {recovered} previous summary source comments for real sentiment analysis", flush=True)
+                        recovery_done = True
                     worked = run_once()
                 except Exception:
                     print("Built-in AI job failed; retrying without logging feedback", flush=True)

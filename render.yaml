@@ -18,7 +18,7 @@ services:
       - key: APP_ENV
         value: production
       - key: CAMPUS_RELEASE
-        value: "2026-12-10-reconnect"
+        value: "2026-12-10-sentiment"
       - key: COOKIE_SECURE
         value: "true"
       - key: INITIALIZE_SYNTHETIC_DEMO

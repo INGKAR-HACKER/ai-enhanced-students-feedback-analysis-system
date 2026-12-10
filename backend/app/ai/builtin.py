@@ -121,7 +121,7 @@ def analyze(body):
 
 
 def summarize(comments):
-    from app.ai.provider import redact
+    from app.ai.provider import Analysis, redact
     with _lock:
         # Keep generation bounded for the 512 MB cloud demonstration. The neural
         # classifier sees redacted excerpts; the generator sees its English
@@ -136,4 +136,5 @@ def summarize(comments):
         result = generate(reports)
         for recommendation in result.recommendations:
             recommendation.evidence_ids = [mapping[alias] for alias in recommendation.evidence_ids]
+        result._source_analyses = {identifier: Analysis.model_validate(row["analysis"]) for (identifier, _), row in zip(comments, results)}
         return result
